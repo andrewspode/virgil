@@ -5,8 +5,11 @@ to clean, readable markdown logs — one file per date.
 
 Reads the full JSONL history (capped at 30 days by Claude Code), groups
 entries by date, and writes entries/YYYY/MM/YYYY-MM-DD.log.md for each.
-Historical log files are skipped if their entry count already matches
-the JSONL — so only today's file is typically rewritten on each run.
+Historical log files are only rewritten if the JSONL has *more* entries
+than the file already does — never fewer, since the JSONL's 30-day cap
+means an old day's entry count can drop out from under us as it ages,
+and the file (not the pruned source) is the authoritative record past
+that point. Only today's file is typically rewritten on each run.
 
 Filters out tool calls, thinking blocks, and subagent sidechains — leaving
 only the real conversation between user and Claude.
@@ -214,10 +217,20 @@ def main():
         month = entry_date.strftime('%m')
         log_path = JOURNAL_DIR / 'entries' / year / month / f'{date_str}.log.md'
 
-        # For historical dates, skip if the log already has the right entry count
+        # For historical dates, only rewrite if the JSONL has *more* entries than
+        # the file already does. The source JSONL is capped at 30 days by Claude
+        # Code, so an older day's entry count can drop out from under us — never
+        # let that shrink a file that already holds the fuller history.
         if not force_all and entry_date != today:
             existing = count_existing_entries(log_path)
-            if existing == len(entries):
+            if existing >= len(entries):
+                if existing > len(entries):
+                    print(
+                        f"Warning: {log_path.name} has {existing} entries but "
+                        f"JSONL only has {len(entries)} (source likely pruned) — "
+                        f"leaving file untouched.",
+                        file=sys.stderr,
+                    )
                 skipped += 1
                 continue
 
