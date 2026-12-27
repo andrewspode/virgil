@@ -63,6 +63,44 @@ def format_time(dt):
     return dt.strftime('%H:%M')
 
 
+_SKIP_PREFIXES = (
+    '<local-command-caveat>',
+    '<command-name>',
+    '<local-command-stdout>',
+    '<system-reminder>',
+    '<function_calls>',
+)
+
+
+def user_text(content):
+    """
+    Return the real typed text of a user message, or '' to skip it.
+
+    Claude Code has stored user content in two shapes: a plain string, and
+    (since at least 2026-12-23) a list of blocks such as
+    [{'type': 'text', 'text': '...'}]. Handle both, drop non-text blocks
+    (e.g. tool_result), and drop blocks that are injected system markup
+    rather than something the user typed.
+    """
+    if isinstance(content, str):
+        blocks = [content]
+    elif isinstance(content, list):
+        blocks = [
+            b.get('text', '')
+            for b in content
+            if isinstance(b, dict) and b.get('type') == 'text'
+        ]
+    else:
+        return ''
+
+    kept = []
+    for block in blocks:
+        text = block.strip()
+        if text and not text.startswith(_SKIP_PREFIXES):
+            kept.append(text)
+    return '\n\n'.join(kept)
+
+
 def extract_all_entries(project_dir):
     """
     Scan all JSONL files and return entries grouped by date.
@@ -100,14 +138,8 @@ def extract_all_entries(project_dir):
                 content = message.get('content')
 
                 if entry_type == 'user':
-                    if isinstance(content, str) and content.strip():
-                        text = content.strip()
-                        if (text.startswith('<local-command-caveat>') or
-                                text.startswith('<command-name>') or
-                                text.startswith('<local-command-stdout>') or
-                                text.startswith('<system-reminder>') or
-                                text.startswith('<function_calls>')):
-                            continue
+                    text = user_text(content)
+                    if text:
                         by_date[journal_date(dt)].append({
                             'dt': dt,
                             'role': user_name(),
