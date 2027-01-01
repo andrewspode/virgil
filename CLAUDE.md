@@ -69,8 +69,9 @@ sessions count as the same day they started). Ask if they'd like to change it â€
 update the `hour < 5` checks in `scripts/session-status.py` and `scripts/export-log.py`
 and the `scripts/import-claude-ai.py`.
 
-Once name and pronouns are confirmed, create `profile/stable.md` and continue naturally
-into the first session.
+Once name and pronouns are confirmed, create `profile/stable.md`, including a
+`- **Name:** <their name>` line (the scripts read it to label the logs), and continue
+naturally into the first session.
 
 ---
 

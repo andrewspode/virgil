@@ -33,15 +33,16 @@ PROJECT_DIR = Path.home() / '.claude' / 'projects' / _project_hash
 
 
 def user_name():
-    """Read the user's name from profile/stable.md, fallback to 'User'."""
+    """Read the user's name from the **Name:** line of profile/stable.md, fallback to 'User'."""
     stable = JOURNAL_DIR / 'profile' / 'stable.md'
     if stable.exists():
-        for line in stable.read_text(encoding='utf-8').splitlines():
-            line = line.strip()
-            if line.startswith('# '):
-                name = line[2:].strip()
-                if name:
-                    return name
+        match = re.search(
+            r'^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Name(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*(\S.*?)[ \t]*$',
+            stable.read_text(encoding='utf-8'),
+            re.MULTILINE,
+        )
+        if match:
+            return match.group(1)
     return 'User'
 
 
@@ -69,6 +70,11 @@ _SKIP_PREFIXES = (
     '<local-command-stdout>',
     '<system-reminder>',
     '<function_calls>',
+    # Automated messages that arrive in the user role but were not typed by them
+    '<task-notification>',
+    '<agent-message',
+    'Another Claude session sent a message:',
+    'This session is being continued from a previous conversation',
 )
 
 
