@@ -34,6 +34,13 @@ all, still write the output file with just the date heading and a single line
 noting it was a non-journal session — so the file exists and won't be flagged
 as missing again.
 
+**Summaries are about the user.** The logs keep both sides of each conversation,
+but a summary should include the assistant's side only as far as it is needed to
+follow what the user said: the question they were answering, a suggestion they
+took up or rejected, a point they disagreed with or corrected. Don't retell the
+assistant's explanations or advice. Topics explored still belong, told mainly
+through what the user thought about them.
+
 ---
 
 ## Summary Formats
